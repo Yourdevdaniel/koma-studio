@@ -5,6 +5,7 @@ import os
 from collections.abc import Callable
 from typing import Literal, NotRequired, TypedDict
 
+from core import mcp_settings
 from core.config import normalize_stage_model_key
 from core.device import register_gpu_cache_releaser
 from core.engine_idle import register_idle_cache
@@ -52,6 +53,10 @@ from models.translation.providers import (
     MicrosoftTranslatorEngine,
     OpenAIGPTTranslatorEngine,
     YandexTranslatorEngine,
+)
+from models.translation.providers.mcp_agent import (
+    MCP_AGENT_TRANSLATOR_KEY,
+    McpAgentTranslatorEngine,
 )
 
 logger = logging.getLogger(__name__)
@@ -120,6 +125,11 @@ TRANSLATION_MODELS: dict[str, TranslationModelMeta] = {
         "name": "Custom", "device": "cpu",
         "use_case": "Endpoint custom (OpenAI-compatible ou API propria)",
         "implemented": True, "kind": "custom", "requires": [],
+    },
+    MCP_AGENT_TRANSLATOR_KEY: {
+        "name": "MCP agent (Claude Code)", "device": "cpu",
+        "use_case": "Hands each page to an AI agent connected through the local MCP server",
+        "implemented": True, "kind": "agent", "requires": [],
     },
     "sugoi_v4_ja_en_ct2": {
         "name": "Sugoi v4 JA→EN (CT2)", "device": "cpu_gpu",
@@ -372,6 +382,7 @@ _ENGINE_BUILDERS: dict[str, EngineBuilder] = {
         api_key=resolve_libretranslate_api_key(),
     ),
     "custom": lambda _key: CustomTranslatorEngine(),
+    MCP_AGENT_TRANSLATOR_KEY: lambda _key: McpAgentTranslatorEngine(),
     "sugoi_v4_ja_en_ct2": lambda key: SugoiLocalTranslator(
         model_dir=resolve_local_translation_model_dir(key)
     ),
@@ -544,6 +555,8 @@ def _is_available(key: str, meta: TranslationModelMeta) -> bool:
         return resolve_deepl_api_key() is not None
     if key == "libretranslate":
         return resolve_libretranslate_url() is not None
+    if key == MCP_AGENT_TRANSLATOR_KEY:
+        return mcp_settings.is_enabled()
     return _has_required_env(meta["requires"])
 
 
@@ -564,6 +577,8 @@ def _unavailable_reason(key: str, meta: TranslationModelMeta) -> str:
             "the LibreTranslate server URL is not configured "
             "(Settings → Integrations, or MINI_BACKEND_LIBRETRANSLATE_URL)"
         )
+    if key == MCP_AGENT_TRANSLATOR_KEY:
+        return "the local MCP server is disabled (Settings → Integrations)"
     missing = _missing_required_config(meta["requires"])
     if missing:
         return "required configuration is missing: " + ", ".join(missing)
