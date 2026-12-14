@@ -104,6 +104,7 @@ def test_notifications_get_202_and_ping_answers() -> None:
     )
     assert note.status_code == 202 and note.content == b""
     assert client.post("/mcp", json=_rpc("ping"), headers=SESSION).json()["result"] == {}
+    assert client.get("/mcp/config").json()["client_last_seen_seconds_ago"] is not None
     assert client.get("/mcp").status_code == 405
 
 

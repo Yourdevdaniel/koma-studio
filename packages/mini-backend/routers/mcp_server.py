@@ -18,6 +18,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import time
 from typing import Any, Final
 from urllib.parse import urlparse
 
@@ -34,6 +35,7 @@ router = APIRouter(tags=["mcp"])
 
 SUPPORTED_PROTOCOL_VERSIONS: Final = ("2025-06-18", "2025-03-26", "2024-11-05")
 _MAX_AGENT_WAIT_SECONDS: Final = 50.0
+_client_last_seen: float | None = None
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
 _DESKTOP_ORIGINS = frozenset(
@@ -68,6 +70,8 @@ def get_mcp_state() -> dict[str, Any]:
 
 
 def reset_mcp_state(*, enabled: bool | None = None) -> None:
+    global _client_last_seen
+    _client_last_seen = None
     mcp_settings.reset_for_tests(bool(enabled))
     AGENT_BRIDGE.reset()
     APP_BRIDGE.reset()
@@ -122,6 +126,10 @@ class McpConfigUpdate(BaseModel):
     enabled: bool
 
 
+def _seconds_since(timestamp: float | None) -> float | None:
+    return None if timestamp is None else round(time.time() - timestamp, 1)
+
+
 def _config_payload() -> dict[str, Any]:
     connection_file = mcp_settings.connection_file_path()
     proxy_script = mcp_settings.proxy_script_path()
@@ -133,6 +141,7 @@ def _config_payload() -> dict[str, Any]:
         "client_command": mcp_settings.client_command(),
         "tool_count": len(MCP_TOOL_DEFINITIONS),
         "app_connected": APP_BRIDGE.app_connected(),
+        "client_last_seen_seconds_ago": _seconds_since(_client_last_seen),
         "agent": AGENT_BRIDGE.status(),
     }
 
@@ -481,6 +490,8 @@ async def handle_mcp_rpc(
     authorization: str | None = Header(default=None),
 ) -> dict[str, Any] | Response:
     _validate_mcp_access(request, origin, x_koma_local_session, authorization)
+    global _client_last_seen
+    _client_last_seen = time.time()
 
     if payload.id is None or payload.method.startswith("notifications/"):
         return Response(status_code=202)
