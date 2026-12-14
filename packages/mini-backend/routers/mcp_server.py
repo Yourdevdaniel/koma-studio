@@ -124,10 +124,13 @@ class McpConfigUpdate(BaseModel):
 
 def _config_payload() -> dict[str, Any]:
     connection_file = mcp_settings.connection_file_path()
+    proxy_script = mcp_settings.proxy_script_path()
     return {
         "enabled": mcp_settings.is_enabled(),
         "endpoint": mcp_settings.endpoint_url(),
         "connection_file": None if connection_file is None else str(connection_file),
+        "proxy_script": None if proxy_script is None else str(proxy_script),
+        "client_command": mcp_settings.client_command(),
         "tool_count": len(MCP_TOOL_DEFINITIONS),
         "app_connected": APP_BRIDGE.app_connected(),
         "agent": AGENT_BRIDGE.status(),

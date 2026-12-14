@@ -126,6 +126,11 @@ def test_config_toggle_persists_and_publishes_connection(tmp_path: Path) -> None
     assert body["enabled"] is True
     assert body["endpoint"] == "http://127.0.0.1:54321/mcp"
 
+    proxy = tmp_path / mcp_settings.MCP_PROXY_DIR / mcp_settings.MCP_PROXY_FILE
+    assert proxy.is_file()
+    assert body["proxy_script"] == str(proxy)
+    assert str(proxy) in body["client_command"]
+
     connection = json.loads((tmp_path / mcp_settings.MCP_CONNECTION_FILE).read_text())
     assert connection["url"] == "http://127.0.0.1:54321/mcp"
     assert connection["token"] == mcp_settings.mcp_token()

@@ -18,6 +18,8 @@ import json
 import logging
 import os
 import secrets
+import shutil
+import sys
 import threading
 from pathlib import Path
 
@@ -25,6 +27,9 @@ logger = logging.getLogger(__name__)
 
 MCP_SETTINGS_FILE = "mcp-settings.json"
 MCP_CONNECTION_FILE = "mcp-connection.json"
+MCP_PROXY_DIR = "mcp"
+MCP_PROXY_FILE = "koma_mcp_stdio.py"
+_BUNDLED_PROXY = Path(__file__).resolve().parent.parent / "mini_backend_tools" / MCP_PROXY_FILE
 
 _lock = threading.Lock()
 _token = secrets.token_urlsafe(32)
@@ -112,11 +117,40 @@ def reset_for_tests(enabled: bool) -> None:
         _enabled = bool(enabled)
 
 
+def proxy_script_path() -> Path | None:
+    data_dir = app_data_dir()
+    return None if data_dir is None else data_dir / MCP_PROXY_DIR / MCP_PROXY_FILE
+
+
+def client_command() -> str | None:
+    """Ready-to-paste command registering the stdio proxy with Claude Code."""
+    script = proxy_script_path()
+    if script is None:
+        return None
+    python = "python" if sys.platform == "win32" else "python3"
+    return f'claude mcp add koma -- {python} "{script}"'
+
+
+def _install_proxy_locked() -> None:
+    """Copy the stdio proxy to a path that survives app updates."""
+    target = proxy_script_path()
+    if target is None or not _BUNDLED_PROXY.is_file():
+        return
+    try:
+        if target.is_file() and target.read_bytes() == _BUNDLED_PROXY.read_bytes():
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(_BUNDLED_PROXY, target)
+    except OSError:
+        logger.warning("mcp.proxy.install_failed", exc_info=True)
+
+
 def _write_connection_file_locked() -> None:
     data_dir = app_data_dir()
     url = endpoint_url()
     if data_dir is None or url is None:
         return
+    _install_proxy_locked()
     try:
         _write_json_atomic(
             data_dir / MCP_CONNECTION_FILE,
