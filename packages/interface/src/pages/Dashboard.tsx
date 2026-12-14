@@ -170,6 +170,8 @@ import { useDashboardKeyboard } from './dashboard/hooks/use-dashboard-keyboard';
 import { useDashboardIdlePreload } from './dashboard/hooks/use-dashboard-idle-preload';
 import DashboardMainLayout from './dashboard/sections/DashboardMainLayout';
 import { DashboardActionsProvider } from './dashboard/context/DashboardActionsContext';
+import { McpAppBridge } from './dashboard/mcp/McpAppBridge';
+import { useStopAioExecution } from './dashboard/hooks/use-stop-aio-execution';
 
 const AUTH_DISABLED_LOCAL_USER_ID = 'local-offline-user';
 
@@ -573,16 +575,7 @@ export const DashboardPage = ({
     [aioPipelineStageProgressLabels],
   );
 
-  const stopAioExecution = useCallback(() => {
-    useAioPipelineStore.getState().stopAioExecution({
-      stopping: t('dashboard.aio.stopping'),
-      abortedByUser: t('dashboard.aio.abortedByUser'),
-      restartSucceeded: t('dashboard.aio.abortedMiniBackendRestarted'),
-      restartFailed: t('dashboard.aio.abortedMiniBackendRestartFailed'),
-      totalImages: images.length,
-      isDesktopRuntime,
-    });
-  }, [images.length, isDesktopRuntime]);
+  const stopAioExecution = useStopAioExecution(images.length, isDesktopRuntime);
 
   useEffect(() => {
     if (
@@ -1773,6 +1766,7 @@ export const DashboardPage = ({
         stopAioExecution,
         processAIO,
         processAioAi,
+        renderAioImageToBlob,
         activeAioStageKey,
         aioPipelineStageProgressLabels,
         normalizedAioSourceLanguage,
@@ -1865,6 +1859,7 @@ export const DashboardPage = ({
         refreshModelState,
       }}
     >
+      <McpAppBridge enabled={isDesktopRuntime} />
       <DashboardMainLayout
         resolvedActiveId={resolvedActiveId}
         translationNotesEnabled={translationNotesEnabled}

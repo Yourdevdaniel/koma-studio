@@ -3,7 +3,7 @@ import { createContext, memo, useContext, type ReactNode, type RefObject } from 
 import type { AioStageOption } from '@/models/aioStageCatalog';
 import type { KeyboardShortcutConfigV2 } from '@/shortcuts/keyboardShortcuts';
 import type { AioStageKey } from '@/types/aioModelPresets';
-import type { AioManualStageStatus, AioPipelineSnapshotKey, DownloadItem, LoadedImage, ProcessableMode, SubMode, ToolMode } from '@/types/dashboard.types';
+import type { AioManualStageStatus, AioPipelineSnapshotKey, AioTextRegion, DownloadItem, LoadedImage, ProcessableMode, SubMode, ToolMode } from '@/types/dashboard.types';
 import type { CustomLlmProfile } from '@/utils/customLlm';
 import { useShallowStableObject } from '@/utils/shallowStable';
 import type { StageTabDef } from '@/pages/AioStageTabBar';
@@ -268,6 +268,7 @@ export interface DashboardPipelineActionsContextValue {
   activeManualStageStatus: AioManualStageStatus | null;
   stopAioExecution: () => void;
   processAIO: AioPipelineExecution['processAIO'];
+  renderAioImageToBlob: (image: LoadedImage, regions: AioTextRegion[]) => Promise<Blob>;
   processAioAi: AioPipelineExecution['processAioAi'];
   activeAioStageKey: AioPipelineSnapshotKey;
   aioPipelineStageProgressLabels: SnapshotLabels;
