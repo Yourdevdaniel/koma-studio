@@ -454,4 +454,8 @@ export const settingsMessages: Readonly<Record<string, string>> = {
   "settings.integrations.mcp.description": "Expoe ferramentas do KOMA via Streamable HTTP em loopback para agentes externos.",
   "settings.integrations.mcp.enableLabel": "Habilitar servidor MCP local",
   "settings.integrations.mcp.endpointLabel": "Endpoint loopback",
+  "settings.integrations.mcp.endpointPending": "Inicia com o motor local…",
+  "settings.integrations.mcp.clientCommandLabel": "Ligar o Claude Code (execute uma vez num terminal)",
+  "settings.integrations.mcp.clientConnected": "Um cliente MCP está ligado",
+  "settings.integrations.mcp.clientWaiting": "À espera de que um cliente MCP se ligue",
 };

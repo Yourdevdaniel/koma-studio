@@ -190,6 +190,8 @@ export const SettingsPage = ({ onBackDashboard }: SettingsPageProps) => {
       fmtDate,
       mcpEnabled: mcpServer.mcpEnabled,
       mcpEndpoint: mcpServer.mcpEndpoint,
+      mcpClientCommand: mcpServer.mcpClientCommand,
+      mcpClientConnected: mcpServer.mcpClientConnected,
       onToggleMcpEnabled: mcpServer.toggleMcpEnabled,
     });
 
