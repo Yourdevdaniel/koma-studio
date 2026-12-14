@@ -67,6 +67,7 @@ from routers.font_style import router as font_style_router  # noqa: E402
 from routers.ingest import router as ingest_router  # noqa: E402
 from routers.inpainting import router as inpainting_router  # noqa: E402
 from routers.mcp_server import router as mcp_router  # noqa: E402
+from core import mcp_settings  # noqa: E402
 from routers.model_downloads import router as model_downloads_router  # noqa: E402
 from routers.model_install import router as model_install_router  # noqa: E402
 from routers.ocr import CACHE_MANAGER as OCR_CACHE_MANAGER  # noqa: E402,F401
@@ -196,9 +197,12 @@ def create_app(settings: LocalApiSettings) -> FastAPI:
         idle_sweeper_task = asyncio.create_task(idle_sweeper_loop())
         set_idle_sweeper_task(idle_sweeper_task)
         temp_sweeper_task = asyncio.create_task(temp_sweeper_loop())
+        # Publishes mcp-connection.json for this process when MCP is enabled.
+        mcp_settings.is_enabled()
         try:
             yield
         finally:
+            mcp_settings.withdraw_connection_file()
             background_tasks = [
                 startup_warmup_task,
                 startup_reconcile_task,
@@ -292,6 +296,13 @@ def create_app(settings: LocalApiSettings) -> FastAPI:
             )
 
         if allow_unauth:
+            return await call_next(request)
+
+        # External MCP clients never see the desktop session secret: they
+        # present the per-process MCP token instead, and only on /mcp itself.
+        if request.url.path == "/mcp" and mcp_settings.token_matches(
+            request.headers.get("authorization")
+        ):
             return await call_next(request)
 
         if not LOCAL_API_SESSION_SECRET:
