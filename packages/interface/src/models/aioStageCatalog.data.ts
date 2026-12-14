@@ -7,6 +7,12 @@ import type {
   AioStageOptionMap,
 } from '@/models/aioStageCatalog.types';
 
+/**
+ * Translation option served by an external agent through the local MCP
+ * server; the backend engine shares the key.
+ */
+export const MCP_AGENT_TRANSLATION_KEY = 'mcp_agent';
+
 const DOWNLOAD_ONLY_USE_CASE =
   'Download only — no local runtime yet; not selectable in AIO.';
 
@@ -376,6 +382,15 @@ export const BASE_AIO_STAGE_OPTIONS: AioStageOptionMap = {
       name: 'LibreTranslate',
       device: 'cpu',
       use_case: 'Self-hosted translation via LibreTranslate',
+      available: false,
+      implemented: true,
+    },
+    {
+      key: MCP_AGENT_TRANSLATION_KEY,
+      name: 'MCP agent (Claude Code)',
+      device: 'cpu',
+      use_case:
+        'Hands each page to an AI agent connected through the local MCP server (Settings → Integrations)',
       available: false,
       implemented: true,
     },

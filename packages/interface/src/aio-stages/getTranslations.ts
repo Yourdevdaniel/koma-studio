@@ -6,6 +6,7 @@ import {
   type LlmRequestSettings,
 } from '../utils/customLlm';
 import { createStageForm } from './formPrep';
+import { MCP_AGENT_TRANSLATION_KEY } from '../models/aioStageCatalog.data';
 import { mergeTranslationIntoRegions } from './merge';
 import { toTranslateRegionsJson } from './payloads';
 import { STAGE_TIMEOUT_MS, runStageForm, type StageRunOptions } from './transport';
@@ -58,7 +59,10 @@ export function runGetTranslationsStage(
   return runStageForm(runtime, options, {
     path: '/translate',
     form,
-    timeoutMs: STAGE_TIMEOUT_MS.getTranslations,
+    timeoutMs:
+      args.modelKey === MCP_AGENT_TRANSLATION_KEY
+        ? STAGE_TIMEOUT_MS.getTranslationsMcpAgent
+        : STAGE_TIMEOUT_MS.getTranslations,
     parse: async (response) => {
       const payload = (await response.json()) as TranslationApiResponse;
       return mergeTranslationIntoRegions(args.regions, payload);

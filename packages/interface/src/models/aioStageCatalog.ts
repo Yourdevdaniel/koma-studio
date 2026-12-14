@@ -1,6 +1,7 @@
 import {
   BASE_AIO_STAGE_OPTIONS,
   isLocalModelOptionKey,
+  MCP_AGENT_TRANSLATION_KEY,
 } from '@/models/aioStageCatalog.data';
 import type {
   AioDeviceInfo,
@@ -18,6 +19,7 @@ import {
 import type { CustomLlmProfile } from '@/utils/customLlm';
 
 export {
+  MCP_AGENT_TRANSLATION_KEY,
   SOURCE_LANGUAGE_OPTIONS,
   TARGET_LANGUAGE_OPTIONS,
 } from '@/models/aioStageCatalog.data';
@@ -162,6 +164,7 @@ export const TRANSLATION_SERVICE_BACKEND_KEYS: Readonly<
 > = {
   deepl_translate: 'deepl',
   libretranslate: 'libretranslate',
+  [MCP_AGENT_TRANSLATION_KEY]: MCP_AGENT_TRANSLATION_KEY,
 };
 
 export type TranslationServiceAvailability = Readonly<Record<string, boolean>>;
