@@ -50,7 +50,7 @@ page, then continue. Below the pipeline sit the individual studio tools:
 **Watermark**, **Enhance** (`Real-CUGAN SE`, `ClearRealityV1`, `AnimeSharpV4`, `SCUNet`),
 **Chapter Optimizer**, native **Bidirectional PSD & Scanlation Interop** (`BallonsTranslator`,
 `comic-translate`, `LabelPlus`, deduplicated `.koma` SQLite project), **Headless CLI**,
-**Streamable HTTP MCP Server**, **MV3 Browser Extension**, plus **Blogger CDN** and
+**Streamable HTTP MCP Server** ([agent guide](docs/MCP.md)), **MV3 Browser Extension**, plus **Blogger CDN** and
 **Imgur** publishing.
 
 - **100% free.** No plans, tiers, quotas, credits or paid features. If you bring your
