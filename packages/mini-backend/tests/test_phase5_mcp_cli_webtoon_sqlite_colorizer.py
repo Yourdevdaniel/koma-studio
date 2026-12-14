@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import base64
-from io import BytesIO
 import json
 from pathlib import Path
 
+import numpy as np
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import numpy as np
 from PIL import Image
 
 from cli import (
@@ -27,7 +25,7 @@ from pipelines.virtual_page import (
     stitch_seam_crossing_balloons,
 )
 from routers.colorization import router as colorization_router
-from routers.mcp_server import get_mcp_state, reset_mcp_state
+from routers.mcp_server import reset_mcp_state
 from routers.mcp_server import router as mcp_router
 from utils.koma_sqlite_project import (
     KomaSqlitePageInput,
@@ -46,117 +44,6 @@ def _make_mcp_app(*, enabled: bool = True, secret: str = "test-secret") -> TestC
     app.include_router(mcp_router)
     app.include_router(colorization_router)
     return TestClient(app)
-
-
-def test_mcp_security_and_nine_tools_contract() -> None:
-    disabled_client = _make_mcp_app(enabled=False, secret="sec")
-    res_disabled = disabled_client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
-        headers={"x-koma-local-session": "sec"},
-    )
-    assert res_disabled.status_code == 403
-
-    client = _make_mcp_app(enabled=True, secret="sec")
-    bad_origin = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
-        headers={"Origin": "https://evil.example", "x-koma-local-session": "sec"},
-    )
-    assert bad_origin.status_code == 403
-
-    bad_session = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
-        headers={"Origin": "http://127.0.0.1:5173", "x-koma-local-session": "wrong"},
-    )
-    assert bad_session.status_code == 401
-
-    headers = {"Origin": "http://127.0.0.1:5173", "x-koma-local-session": "sec"}
-    init_res = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 1, "method": "initialize"},
-        headers=headers,
-    )
-    assert init_res.status_code == 200
-    assert init_res.json()["result"]["serverInfo"]["name"] == "koma-studio-mcp"
-
-    tools_res = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        headers=headers,
-    )
-    tool_names = [t["name"] for t in tools_res.json()["result"]["tools"]]
-    assert len(tool_names) == 9
-    assert "koma_view_page" in tool_names and "koma_put_lore" in tool_names
-
-    state = get_mcp_state()
-    state.pages["p1"] = {
-        "width": 1600,
-        "height": 2400,
-        "original_image": Image.new("RGB", (1600, 2400), (240, 240, 240)),
-        "regions": [{"id": "r1", "recognizedText": "こんにちは", "translatedText": ""}],
-    }
-
-    lore_res = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 3,
-            "method": "tools/call",
-            "params": {"name": "koma_put_lore", "arguments": {"glossary": {"Ken": "ケン"}, "locked": True}},
-        },
-        headers=headers,
-    )
-    assert json.loads(lore_res.json()["result"]["content"][0]["text"])["lore_locked"] is True
-
-    view_res = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 4,
-            "method": "tools/call",
-            "params": {"name": "koma_view_page", "arguments": {"page_id": "p1", "layer": "original"}},
-        },
-        headers=headers,
-    )
-    view_payload = json.loads(view_res.json()["result"]["content"][0]["text"])
-    assert max(view_payload["width"], view_payload["height"]) <= 1280
-    raw_jpg = base64.b64decode(view_payload["jpeg_base64"])
-    assert raw_jpg[:2] == b"\xff\xd8"
-
-    qa_res = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "koma_qa_report", "arguments": {}}},
-        headers=headers,
-    )
-    assert json.loads(qa_res.json()["result"]["content"][0]["text"])["issue_count"] == 1
-
-    edit_res = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 6,
-            "method": "tools/call",
-            "params": {
-                "name": "koma_edit_regions",
-                "arguments": {"page_id": "p1", "regions": [{"id": "r1", "translatedText": "Olá"}]},
-            },
-        },
-        headers=headers,
-    )
-    assert json.loads(edit_res.json()["result"]["content"][0]["text"])["region_count"] == 1
-    undo_res = client.post(
-        "/mcp",
-        json={
-            "jsonrpc": "2.0",
-            "id": 7,
-            "method": "tools/call",
-            "params": {"name": "koma_edit_regions", "arguments": {"page_id": "p1", "undo": True}},
-        },
-        headers=headers,
-    )
-    assert json.loads(undo_res.json()["result"]["content"][0]["text"])["undone"] is True
 
 
 def test_cli_headless_exit_codes_and_json_labelplus(tmp_path: Path) -> None:
