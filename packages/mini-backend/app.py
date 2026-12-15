@@ -479,6 +479,7 @@ app = create_app(SETTINGS)
 def set_active_port(port: int) -> None:
     global _ACTIVE_PORT
     _ACTIVE_PORT = port
+    mcp_settings.set_bound_port(port)
 
 
 def get_active_port() -> int:

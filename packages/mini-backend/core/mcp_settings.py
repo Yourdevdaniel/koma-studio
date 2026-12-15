@@ -74,9 +74,24 @@ def token_matches(candidate: str | None) -> bool:
     return bool(value) and hmac.compare_digest(value.encode("utf-8"), _token.encode("utf-8"))
 
 
+_bound_port: int | None = None
+
+
+def set_bound_port(port: int) -> None:
+    """Record the port the server actually listens on.
+
+    The desktop shell starts the sidecar with ``PORT=0`` and the OS picks a
+    free port, so the environment alone cannot tell clients where to connect.
+    """
+    global _bound_port
+    _bound_port = port if port > 0 else None
+
+
 def active_port() -> int | None:
+    if _bound_port is not None:
+        return _bound_port
     raw = os.getenv("PORT", "").strip()
-    return int(raw) if raw.isdigit() else None
+    return int(raw) if raw.isdigit() and int(raw) > 0 else None
 
 
 def endpoint_url() -> str | None:

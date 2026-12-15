@@ -301,3 +301,13 @@ async def test_view_page_is_returned_as_image_content() -> None:
         "height": 20,
     }
     assert APP_BRIDGE.app_connected() is True
+
+
+def test_endpoint_uses_the_bound_port_not_port_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The desktop shell launches the sidecar with PORT=0 and the OS picks the port.
+    monkeypatch.setenv("PORT", "0")
+    monkeypatch.setattr(mcp_settings, "_bound_port", None)
+    assert mcp_settings.endpoint_url() is None
+
+    mcp_settings.set_bound_port(51234)
+    assert mcp_settings.endpoint_url() == "http://127.0.0.1:51234/mcp"
